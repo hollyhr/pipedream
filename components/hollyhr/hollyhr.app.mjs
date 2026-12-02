@@ -11,6 +11,10 @@ export default {
       label: "Person ID",
       description: "The ID of a person in HollyHR, e.g. `per_8k2m4n6p9q3r`. Use **List People** to find it (the `id` field).",
       async options({ prevContext }) {
+        // The last page came back without a next cursor: there is no more.
+        if (prevContext?.cursor === null) {
+          return [];
+        }
         const {
           data, pagination,
         } = await this.listPeople({
@@ -25,7 +29,7 @@ export default {
             value: person.id,
           })),
           context: {
-            cursor: pagination?.next_cursor,
+            cursor: pagination?.next_cursor ?? null,
           },
         };
       },
@@ -35,6 +39,10 @@ export default {
       label: "Time-off ID",
       description: "The ID of a pending time-off request, e.g. `tof_3n5p7q9r2s4t`. Use **List Time Off** with `status` set to `pending_approval` to find it (the `id` field), or map it from the **New Time-Off Request (Instant)** source.",
       async options({ prevContext }) {
+        // The last page came back without a next cursor: there is no more.
+        if (prevContext?.cursor === null) {
+          return [];
+        }
         const {
           data, pagination,
         } = await this.listTimeOff({
@@ -50,7 +58,7 @@ export default {
             value: timeOff.id,
           })),
           context: {
-            cursor: pagination?.next_cursor,
+            cursor: pagination?.next_cursor ?? null,
           },
         };
       },

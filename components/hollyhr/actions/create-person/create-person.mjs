@@ -7,7 +7,7 @@ export default {
   key: "hollyhr-create-person",
   name: "Create Person",
   description: "Add a new person to HollyHR, for example a new starter from an applicant tracking system or a form."
-    + " Only `firstName` and `lastName` are required. A `jobTitle` needs a `startDate`."
+    + " Only `firstName` and `lastName` are required. A `jobTitle` or `managerId` needs a `startDate`."
     + " Set `sourceRecordKey` to a stable ID from the source system (e.g. the candidate ID) so a retried step does not add the same person twice; without it every run adds a new person."
     + " Returns the new person, whose `id` is used by **List Time Off** and other HollyHR tools. Use **List People** first to check whether the person already exists."
     + " Needs an API key with the `people:write` scope on a Standard or Plus workspace."
@@ -53,7 +53,7 @@ export default {
     startDate: {
       type: "string",
       label: "Start Date",
-      description: "The person's employment start date as `YYYY-MM-DD`, e.g. `2026-08-01`. Required when `jobTitle` is set.",
+      description: "The person's employment start date as `YYYY-MM-DD`, e.g. `2026-08-01`. Required when `jobTitle` or `managerId` is set.",
       optional: true,
     },
     managerId: {
@@ -62,7 +62,7 @@ export default {
         "personId",
       ],
       label: "Manager",
-      description: "The ID of the person's line manager, e.g. `per_8k2m4n6p9q3r`. Use **List People** to find it (the `id` field).",
+      description: "The ID of the person's line manager, e.g. `per_8k2m4n6p9q3r`. Use **List People** to find it (the `id` field). Needs `startDate`.",
       optional: true,
     },
     sourceRecordKey: {
@@ -73,8 +73,8 @@ export default {
     },
   },
   async run({ $ }) {
-    if (this.jobTitle && !this.startDate) {
-      throw new ConfigurationError("A job title needs a start date. Set `startDate`, e.g. `2026-08-01`.");
+    if ((this.jobTitle || this.managerId) && !this.startDate) {
+      throw new ConfigurationError("A job title or manager needs a start date. Set `startDate`, e.g. `2026-08-01`.");
     }
     if (this.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(this.startDate)) {
       throw new ConfigurationError(`Start date must be \`YYYY-MM-DD\`, e.g. \`2026-08-01\`; got \`${this.startDate}\`.`);

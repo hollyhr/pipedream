@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import hollyhr from "../../hollyhr.app.mjs";
+import { UNREACHABLE_STATUSES } from "../../common/constants.mjs";
 import {
   idempotencyKey, isValidSignature,
 } from "../../common/utils.mjs";
@@ -46,7 +47,8 @@ export default {
           "Idempotency-Key": idempotencyKey("subscribe", this.http.endpoint, crypto.randomUUID()),
         },
         data: {
-          name: `Pipedream: ${this.getWebhookName()}`,
+          // HollyHR keeps a disabled webhook's name reserved, so each one gets its own.
+          name: `Pipedream: ${this.getWebhookName()} ${crypto.randomUUID().slice(0, 8)}`,
           url: this.http.endpoint,
           subscribed_events: [
             this.getEventType(),
@@ -60,9 +62,17 @@ export default {
     async deactivate() {
       const webhookId = this._getWebhookId();
       if (webhookId) {
-        await this.hollyhr.disableWebhook({
-          webhookId,
-        });
+        try {
+          await this.hollyhr.disableWebhook({
+            webhookId,
+          });
+        } catch (err) {
+          // Already deleted in HollyHR, or the key was revoked: nothing left to
+          // switch off, and the source must still be removable.
+          if (!UNREACHABLE_STATUSES.includes(err?.response?.status)) {
+            throw err;
+          }
+        }
       }
       this._setWebhookId(null);
       this._setSigningSecret(null);
